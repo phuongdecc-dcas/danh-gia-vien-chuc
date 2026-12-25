@@ -71,7 +71,7 @@
         </label>
         <button onclick="sendToCenter()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded text-xs font-semibold">🚀 Gửi báo cáo về Trung tâm</button>
         <button onclick="exportToWord()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-2 rounded-lg text-sm flex items-center gap-1.5 shadow transition">Xuất Word (.doc)</button>
-        <button onclick="window.print()" class="bg-white text-blue-900 hover:bg-blue-50 px-3 py-1.5 rounded text-xs font-semibold">🖨️ In / Lưu PDF</button>
+        <button onclick="printCurrentTab()" class="bg-white text-blue-900 hover:bg-blue-50 px-3 py-1.5 rounded text-xs font-semibold">🖨️ In / Lưu PDF</button>
       </div>
     </div>
   </header>
@@ -1317,6 +1317,25 @@
     renderAll();
     populateDatalists();
     fetchStaffFromSheet();
+    function printCurrentTab() {
+  const papers = Array.from(document.querySelectorAll('.doc-paper'));
+  const activePaper = papers.find(el => el.offsetParent !== null && !el.closest('.hidden')) || papers[0];
+  const textSample = activePaper ? (activePaper.innerText || '') : '';
+  const isMau01 = textSample.includes('01TKNV') || textSample.includes('BẢNG THỐNG KÊ, TỰ ĐÁNH GIÁ');
+
+  // Mẫu 01 -> portrait (dọc), Mẫu 03 -> landscape (ngang)
+  const orientation = isMau01 ? 'portrait' : 'landscape';
+
+  let styleEl = document.getElementById('dynamic-print-orientation');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-print-orientation';
+    document.head.appendChild(styleEl);
+  }
+  styleEl.textContent = `@media print { @page { size: A4 ${orientation}; margin: 12mm; } }`;
+
+  window.print();
+}
     function exportToWord() {
   // 1. Lấy đúng phần biểu mẫu .doc-paper ĐANG HIỂN THỊ (không bị lấy nhầm Mẫu 01 khi đang xem Mẫu 03)
   const papers = Array.from(document.querySelectorAll('.doc-paper'));
