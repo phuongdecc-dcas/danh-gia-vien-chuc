@@ -1323,8 +1323,8 @@
   const textSample = activePaper ? (activePaper.innerText || '') : '';
   const isMau01 = textSample.includes('01TKNV') || textSample.includes('BẢNG THỐNG KÊ, TỰ ĐÁNH GIÁ');
 
-  // Mẫu 01 -> portrait (dọc), Mẫu 03 -> landscape (ngang)
-  const orientation = isMau01 ? 'portrait' : 'landscape';
+  // Mẫu 01 -> landscape (ngang), Mẫu 03 -> portrait (dọc)
+  const orientation = isMau01 ? 'landscape' : 'portrait';
 
   let styleEl = document.getElementById('dynamic-print-orientation');
   if (!styleEl) {
@@ -1332,7 +1332,7 @@
     styleEl.id = 'dynamic-print-orientation';
     document.head.appendChild(styleEl);
   }
-  styleEl.textContent = `@media print { @page { size: A4 ${orientation}; margin: 12mm; } }`;
+  styleEl.textContent = `@media print { @page { size: A4 ${orientation}; margin: 9mm; } }`;
 
   window.print();
 }
