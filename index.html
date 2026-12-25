@@ -481,7 +481,7 @@
 
   <script>
     const STORAGE_KEY = 'hanh_chinh_mau03_01tknv_v9_clean';
-    let currentMonth = 10;
+    let currentMonth = new Date().getMonth() + 1;
 
     // Cấu trúc đầy đủ Tiêu chí chung A (30đ) từ Thang 10.xlsx
     const CRITERIA_A = [
@@ -1120,7 +1120,7 @@
 
     // ==================== ĐỒNG BỘ GOOGLE SHEETS & GỢI Ý NHÂN SỰ ====================
     // Bạn có thể dán sẵn link Web App URL của Google Apps Script vào giữa dấu nháy bên dưới:
-    const DEFAULT_WEB_APP_URL = '';
+    const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyPOsNqQEr2tZ8Iu6ieMYpTfdCIDR1Nw1xI4KXqxiRxcDGhvanmdaCEv3Ns1VevzkNE/exec';
     const WEB_APP_URL_KEY = 'hanh_chinh_webapp_url_v8';
     const STAFF_CACHE_KEY = 'hanh_chinh_staff_cache_v11';
 
