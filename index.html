@@ -643,15 +643,47 @@
     }
 
     function copyFromPrevMonth() {
-      let pm = currentMonth - 1, py = Number(document.getElementById('evalYear').value);
-      if (pm === 0) { pm = 12; py--; }
-      const pk = `${py}-${String(pm).padStart(2, '0')}`;
-      if (!appData.months[pk] || appData.months[pk].tasks.length === 0) return alert(`Tháng ${pm}/${py} chưa có dữ liệu để sao chép!`);
-      const cur = ensureMonth(getKey());
-      appData.months[pk].tasks.forEach(t => cur.tasks.push({ ...t }));
-      saveData();
-      renderAll();
+  let pm = currentMonth - 1, py = Number(document.getElementById('evalYear').value);
+  if (pm === 0) { pm = 12; py--; }
+  const pk = `${py}-${String(pm).padStart(2, '0')}`;
+  const prev = appData.months[pk];
+
+  // Kiểm tra dữ liệu cả Mẫu 01 (tasks) lẫn Mẫu 03 (các trường điểm/giải trình khác)
+  const hasTasks = prev && Array.isArray(prev.tasks) && prev.tasks.length > 0;
+  const hasOtherData = prev && Object.keys(prev).some(k => {
+    if (k === 'tasks') return false;
+    const v = prev[k];
+    if (v == null || v === '') return false;
+    if (Array.isArray(v)) return v.length > 0;
+    if (typeof v === 'object') return Object.keys(v).length > 0;
+    return true;
+  });
+
+  if (!prev || (!hasTasks && !hasOtherData)) {
+    return alert(`Tháng ${pm}/${py} chưa có dữ liệu để sao chép!`);
+  }
+
+  const cur = ensureMonth(getKey());
+
+  // 1. Sao chép các nhiệm vụ Mẫu 01TKNV (nếu có)
+  if (hasTasks) {
+    prev.tasks.forEach(t => cur.tasks.push({ ...t }));
+  }
+
+  // 2. Sao chép toàn bộ điểm và nội dung Mẫu 03
+  Object.keys(prev).forEach(k => {
+    if (k === 'tasks') return;
+    if (prev[k] && typeof prev[k] === 'object') {
+      cur[k] = JSON.parse(JSON.stringify(prev[k]));
+    } else if (prev[k] !== undefined) {
+      cur[k] = prev[k];
     }
+  });
+
+  saveData();
+  renderAll();
+  alert(`Đã sao chép dữ liệu từ Tháng ${pm}/${py} thành công!`);
+}
 
     function calcTaskStats(tasks) {
       const total = tasks.length;
