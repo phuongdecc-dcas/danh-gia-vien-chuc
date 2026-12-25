@@ -71,7 +71,7 @@
           📂 Nhập dữ liệu <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
         </label>
         <button onclick="sendToCenter()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded text-xs font-semibold">🚀 Gửi báo cáo về Trung tâm</button>
-        <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded text-xs font-semibold">📥 Xuất Excel (.xlsx)</button>
+        <button onclick="exportToWord()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-2 rounded-lg text-sm flex items-center gap-1.5 shadow transition">Xuất Word (.doc)</button>
         <button onclick="window.print()" class="bg-white text-blue-900 hover:bg-blue-50 px-3 py-1.5 rounded text-xs font-semibold">🖨️ In / Lưu PDF</button>
       </div>
     </div>
@@ -1318,6 +1318,75 @@
     renderAll();
     populateDatalists();
     fetchStaffFromSheet();
+    function exportToWord() {
+  // Lấy phần tờ giấy mẫu đang hiển thị
+  const source = document.querySelector('.doc-paper');
+  if (!source) {
+    alert('Không tìm thấy nội dung biểu mẫu để xuất!');
+    return;
+  }
+
+  // Nhân bản nội dung để không ảnh hưởng giao diện web đang mở
+  const clone = source.cloneNode(true);
+
+  // Chuyển toàn bộ ô nhập liệu (input, textarea, select) thành chữ thuần để hiện đầy đủ trong Word
+  const origInputs = source.querySelectorAll('input, textarea, select');
+  const cloneInputs = clone.querySelectorAll('input, textarea, select');
+  origInputs.forEach((el, idx) => {
+    const target = cloneInputs[idx];
+    if (!target) return;
+    let val = '';
+    if (el.tagName === 'SELECT') {
+      val = el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : '';
+    } else if (el.type === 'checkbox') {
+      val = el.checked ? 'X' : '';
+    } else {
+      val = el.value || '';
+    }
+    const span = document.createElement('span');
+    span.textContent = val;
+    target.parentNode.replaceChild(span, target);
+  });
+
+  // Xóa các phần tử ẩn khi in (nút thêm dòng, nút xóa...)
+  clone.querySelectorAll('.no-print').forEach(el => el.remove());
+
+  // Đóng gói chuẩn HTML-Word (A4, lề chuẩn hành chính, Times New Roman)
+  const htmlContent = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="utf-8">
+      <title>Phiếu đánh giá viên chức</title>
+      <style>
+        @page { size: A4; margin: 15mm 15mm 15mm 15mm; }
+        body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; }
+        h1, h2, h3, p { margin: 4px 0; }
+      </style>
+    </head>
+    <body>
+      ${clone.innerHTML}
+    </body>
+    </html>`;
+
+  const blob = new Blob(['\ufeff', htmlContent], {
+    type: 'application/msword;charset=utf-8'
+  });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const month = typeof currentMonth !== 'undefined' ? currentMonth : (new Date().getMonth() + 1);
+  const year = typeof currentYear !== 'undefined' ? currentYear : new Date().getFullYear();
+  a.href = url;
+  a.download = `Danh_Gia_Vien_Chuc_Thang_${month}_${year}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
   </script>
 <script>
   if ('serviceWorker' in navigator) {
