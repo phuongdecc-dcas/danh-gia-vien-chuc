@@ -1319,17 +1319,22 @@
     populateDatalists();
     fetchStaffFromSheet();
     function exportToWord() {
-  // Lấy phần tờ giấy mẫu đang hiển thị
-  const source = document.querySelector('.doc-paper');
+  // 1. Lấy đúng phần biểu mẫu .doc-paper ĐANG HIỂN THỊ (không bị lấy nhầm Mẫu 01 khi đang xem Mẫu 03)
+  const papers = Array.from(document.querySelectorAll('.doc-paper'));
+  const source = papers.find(el => el.offsetParent !== null && !el.closest('.hidden')) || papers[0];
   if (!source) {
     alert('Không tìm thấy nội dung biểu mẫu để xuất!');
     return;
   }
 
-  // Nhân bản nội dung để không ảnh hưởng giao diện web đang mở
+  // Kiểm tra xem đang xuất Mẫu 01 (nhiều cột -> khổ ngang) hay Mẫu 03 (khổ dọc)
+  const textSample = source.innerText || '';
+  const isMau01 = textSample.includes('01TKNV') || textSample.includes('BẢNG THỐNG KÊ, TỰ ĐÁNH GIÁ');
+
+  // 2. Nhân bản nội dung để xử lý không làm ảnh hưởng giao diện web
   const clone = source.cloneNode(true);
 
-  // Chuyển toàn bộ ô nhập liệu (input, textarea, select) thành chữ thuần để hiện đầy đủ trong Word
+  // Chuyển toàn bộ input, textarea, select thành chữ thuần
   const origInputs = source.querySelectorAll('input, textarea, select');
   const cloneInputs = clone.querySelectorAll('input, textarea, select');
   origInputs.forEach((el, idx) => {
@@ -1348,27 +1353,83 @@
     target.parentNode.replaceChild(span, target);
   });
 
-  // Xóa các phần tử ẩn khi in (nút thêm dòng, nút xóa...)
+  // Xóa các phần tử ẩn khi in
   clone.querySelectorAll('.no-print').forEach(el => el.remove());
 
-  // Đóng gói chuẩn HTML-Word (A4, lề chuẩn hành chính, Times New Roman)
+  // 3. Chuyển các khối chia cột (flex/grid: Quốc hiệu, Tiêu ngữ, Chữ ký) thành bảng không viền để Word hiển thị chuẩn ngang
+  clone.querySelectorAll('div').forEach(div => {
+    const cls = div.className || '';
+    if ((cls.includes('flex') || cls.includes('grid')) && !cls.includes('flex-col')) {
+      const children = Array.from(div.children).filter(c => c.tagName === 'DIV' || c.tagName === 'P');
+      if (children.length >= 2 && children.length <= 4 && !div.querySelector('table')) {
+        const tbl = document.createElement('table');
+        tbl.setAttribute('border', '0');
+        tbl.style.cssText = 'width:100%; border:none; border-collapse:collapse; margin:6px 0;';
+        const tr = document.createElement('tr');
+        const colW = (100 / children.length).toFixed(2) + '%';
+        children.forEach(child => {
+          const td = document.createElement('td');
+          td.style.cssText = `width:${colW}; border:none !important; text-align:center; vertical-align:top; padding:4px;`;
+          td.innerHTML = child.innerHTML;
+          tr.appendChild(td);
+        });
+        tbl.appendChild(tr);
+        div.parentNode.replaceChild(tbl, div);
+      }
+    }
+  });
+
+  // 4. Đóng gói chuẩn XML-Word với kích thước trang tự động (A4 ngang cho Mẫu 01, A4 dọc cho Mẫu 03)
+  const pageCSS = isMau01
+    ? `@page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 12mm 10mm 12mm 10mm; }`
+    : `@page WordSection1 { size: 210mm 297mm; mso-page-orientation: portrait; margin: 15mm 15mm 15mm 15mm; }`;
+  const fontSize = isMau01 ? '8.5pt' : '10.5pt';
+  const filePrefix = isMau01 ? 'Mau_01TKNV' : 'Mau_03';
+
   const htmlContent = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:w="urn:schemas-microsoft-com:office:word"
           xmlns="http://www.w3.org/TR/REC-html40">
     <head>
       <meta charset="utf-8">
-      <title>Phiếu đánh giá viên chức</title>
+      <title>${filePrefix}</title>
       <style>
-        @page { size: A4; margin: 15mm 15mm 15mm 15mm; }
-        body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; }
-        h1, h2, h3, p { margin: 4px 0; }
+        ${pageCSS}
+        div.WordSection1 { page: WordSection1; }
+        body {
+          font-family: 'Times New Roman', Times, serif;
+          font-size: ${fontSize};
+          color: #000;
+          line-height: 1.25;
+        }
+        table {
+          border-collapse: collapse;
+          width: 100%;
+          table-layout: auto;
+          margin: 6px 0;
+        }
+        th, td {
+          border: 1px solid #000;
+          padding: 3px 4px;
+          vertical-align: middle;
+          word-wrap: break-word;
+          font-size: ${fontSize};
+        }
+        table[border="0"], table[border="0"] td {
+          border: none !important;
+        }
+        p, h1, h2, h3, h4 { margin: 2px 0; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .font-bold, strong, b { font-weight: bold; }
+        .italic, em, i { font-style: italic; }
+        .uppercase { text-transform: uppercase; }
       </style>
     </head>
     <body>
-      ${clone.innerHTML}
+      <div class="WordSection1">
+        ${clone.innerHTML}
+      </div>
     </body>
     </html>`;
 
@@ -1381,7 +1442,7 @@
   const month = typeof currentMonth !== 'undefined' ? currentMonth : (new Date().getMonth() + 1);
   const year = typeof currentYear !== 'undefined' ? currentYear : new Date().getFullYear();
   a.href = url;
-  a.download = `Danh_Gia_Vien_Chuc_Thang_${month}_${year}.doc`;
+  a.download = `${filePrefix}_Thang_${month}_${year}.doc`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
