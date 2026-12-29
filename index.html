@@ -1410,9 +1410,25 @@
       if (document.getElementById('rk0').textContent === 'X') rank = 'Hoàn thành xuất sắc nhiệm vụ';
       else if (document.getElementById('rk1').textContent === 'X') rank = 'Hoàn thành tốt nhiệm vụ';
       else if (document.getElementById('rk2').textContent === 'X') rank = 'Hoàn thành nhiệm vụ';
-
+// Lấy nội dung Mẫu 03 đang hiển thị để xuất PDF
+      const m03Paper = document.querySelector('#tab2 .doc-paper') || document.getElementById('tab2');
+      const pdfHtmlContent = m03Paper ? `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <style>
+            body { font-family: "Times New Roman", serif; font-size: 11px; color: #000; }
+            table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+            th, td { border: 1px solid #000; padding: 4px; vertical-align: top; }
+            .no-print, button { display: none !important; }
+          </style>
+        </head>
+        <body>${m03Paper.innerHTML}</body>
+        </html>` : '';
       const payload = {
         action: 'submitReport',
+        pdfHtml: pdfHtmlContent,
         period: `Tháng ${currentMonth}/${year}`,
         month: currentMonth,
         year: Number(year),
