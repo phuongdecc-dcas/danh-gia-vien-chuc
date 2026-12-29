@@ -895,7 +895,10 @@
       const pctHigh = totalTasks > 0 ? (highTasks / totalTasks) * 100 : 0;
       const noteEl = document.getElementById('m03RankNote');
 
-    const earlyOrHighTasks = tasks.filter(t => t.progress === 'Sớm hạn' || t.quality === 'Vượt mức').length;
+    const earlyOrHighTasks = tasks.filter(t => {
+        const vals = Object.values(t).map(v => String(v || '').toLowerCase().trim());
+        return vals.some(v => v.includes('sớm hạn') || v === 'sớm' || v.includes('vượt mức') || v === 'vượt');
+      }).length;
       const pctEarlyOrHigh = totalTasks > 0 ? (earlyOrHighTasks / totalTasks) * 100 : 0;
 
       ['rk0','rk1','rk2','rk3'].forEach(id => {
