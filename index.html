@@ -129,22 +129,19 @@
         <button type="button"
             onclick="if(confirm('Bạn muốn đổi sang người khác? (Hệ thống sẽ mở lại màn hình chọn danh sách)')){ localStorage.removeItem('ttud_verified_staff_name'); location.reload(); }"
             class="text-xs font-medium text-blue-700 hover:text-blue-900 hover:underline">
-            🔄 Chọn sai tên? Bấm để đổi người dùng
+            🔄 Bấm để đổi người dùng
           </button>
         </div>
-        <div class="hidden flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px] text-slate-500">
-      <div class="hidden flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px] text-slate-500">
-        <span id="syncStatus">ℹ️ Đã tích hợp sẵn 50 nhân sự Trung tâm (có thể đồng bộ thêm qua Google Sheets)</span>
-        <div class="hidden flex items-center gap-3">
-          <button onclick="fetchStaffFromSheet()" class="text-blue-700 hover:underline font-medium">🔄 Tải lại danh sách</button>
-          <button onclick="configureWebAppUrl()" class="text-slate-600 hover:underline font-medium">⚙️ Cài đặt link Google Sheets</button>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2">
+ <div class="flex flex-wrap items-center justify-between gap-2 mt-1">
         <div class="flex flex-wrap gap-1" id="monthButtons"></div>
         <span id="saveStatus" class="text-xs text-emerald-600 font-medium">✓ Đã lưu tự động</span>
       </div>
-    </div>
+
+      <!-- Khối trạng thái đồng bộ ẩn gọn để JS không báo lỗi -->
+      <div class="hidden">
+        <span id="syncStatus"></span>
+      </div>
+       </div>
 
     <!-- Chuyển tab -->
     <div class="flex gap-2 mb-4 no-print ui-font">
