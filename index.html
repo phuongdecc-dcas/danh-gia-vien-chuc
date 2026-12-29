@@ -1530,7 +1530,7 @@
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (data && data.ok) {
+        if (data && (data.ok || data.status === 'success')) {
           statusEl.textContent = `✓ Đã gửi báo cáo ${payload.period} thành công`;
           alert(`Đã gửi báo cáo ${payload.period} của ${name} về Trung tâm thành công!`);
         } else {
