@@ -185,14 +185,14 @@
             <input type="text" id="tDue" placeholder="Thời gian yêu cầu" class="w-full border rounded px-2 py-1.5 bg-white">
           </div>
           <div class="md:col-span-2">
-            <select id="tProgress" class="w-full border rounded px-2 py-1.5 bg-white">
+            <select id="tProgress" onchange="toggleExplainRequired()" class="w-full border rounded px-2 py-1.5 bg-white">
               <option value="Sớm hạn">Sớm hạn</option>
               <option value="Đúng hạn" selected>Đúng hạn</option>
               <option value="Trễ hạn">Trễ hạn</option>
             </select>
           </div>
           <div class="md:col-span-2">
-            <select id="tQuality" class="w-full border rounded px-2 py-1.5 bg-white">
+            <select id="tQuality" onchange="toggleExplainRequired()" class="w-full border rounded px-2 py-1.5 bg-white">
               <option value="Chưa đảm bảo">Chưa đảm bảo</option>
               <option value="Đảm bảo" selected>Đảm bảo chất lượng</option>
               <option value="Vượt mức">Vượt mức yêu cầu</option>
@@ -200,6 +200,17 @@
           </div>
           <div class="md:col-span-2">
             <button onclick="addTask()" class="w-full bg-blue-800 hover:bg-blue-700 text-white font-semibold py-1.5 rounded">Thêm nhiệm vụ</button>
+          </div>
+          <!-- Bổ sung: Kiến nghị, đề xuất -->
+          <div class="md:col-span-6">
+            <input type="text" id="tRecommend" placeholder="Kiến nghị, đề xuất (nếu có)..." class="w-full border rounded px-2 py-1.5 bg-white">
+          </div>
+          <!-- Bổ sung: Giải trình (bắt buộc khi chọn Sớm hạn hoặc Vượt mức) -->
+          <div class="md:col-span-6">
+            <input type="text" id="tExplain" placeholder="Giải trình (bắt buộc nhập khi chọn Sớm hạn hoặc Vượt mức yêu cầu)..." class="w-full border rounded px-2 py-1.5 bg-white">
+            <p id="tExplainHint" class="text-[10px] text-rose-600 font-semibold mt-0.5 hidden">
+              * Bắt buộc nhập Giải trình vì bạn đang chọn Sớm hạn hoặc Vượt mức yêu cầu!
+            </p>
           </div>
         </div>
       </div>
@@ -349,7 +360,7 @@
         <p class="font-bold">8. Tự đề xuất xếp loại chất lượng: (đánh dấu X vào một trong 04 ô tương ứng dưới đây)</p>
         <table class="doc-table w-full text-center text-xs mt-1">
           <tr class="font-bold bg-slate-50">
-            <td class="w-1/4">Hoàn thành xuất sắc nhiệm vụ<br><span class="font-normal">Từ 90 điểm trở lên</span></td>
+            <td class="w-1/4">Hoàn thành xuất sắc nhiệm vụ<br><span class="font-normal">Từ 90 điểm trở lên<br><em>(Điều kiện: Có ít nhất 30% nhiệm vụ hoàn thành vượt mức yêu cầu / tỷ lệ xếp loại không quá 30%)</em></span></td>
             <td class="w-1/4">Hoàn thành tốt nhiệm vụ<br><span class="font-normal">Từ 70 điểm trở lên</span></td>
             <td class="w-1/4">Hoàn thành nhiệm vụ<br><span class="font-normal">Từ 50 điểm đến dưới 70 điểm</span></td>
             <td class="w-1/4">Không hoàn thành nhiệm vụ<br><span class="font-normal">Dưới 50 điểm</span></td>
@@ -358,6 +369,7 @@
             <td id="rk0"></td><td id="rk1"></td><td id="rk2"></td><td id="rk3"></td>
           </tr>
         </table>
+        <p id="m03RankNote" class="text-xs italic text-rose-700 font-semibold hidden no-print"></p>
       </div>
 
       <div class="grid grid-cols-2 mt-6 text-center text-sm">
@@ -587,9 +599,40 @@
       if (t === 3) renderYearly();
     }
 
+    function toggleExplainRequired() {
+      const prog = document.getElementById('tProgress').value;
+      const qual = document.getElementById('tQuality').value;
+      const explainInput = document.getElementById('tExplain');
+      const hint = document.getElementById('tExplainHint');
+      if (!explainInput || !hint) return;
+      const isRequired = (prog === 'Sớm hạn' || qual === 'Vượt mức');
+
+      if (isRequired) {
+        explainInput.classList.add('border-rose-500', 'bg-rose-50');
+        explainInput.placeholder = 'Giải trình (* BẮT BUỘC khi chọn Sớm hạn / Vượt mức yêu cầu)...';
+        hint.classList.remove('hidden');
+      } else {
+        explainInput.classList.remove('border-rose-500', 'bg-rose-50');
+        explainInput.placeholder = 'Giải trình (nếu có)...';
+        hint.classList.add('hidden');
+      }
+    }
+
     function addTask() {
       const content = document.getElementById('tContent').value.trim();
       if (!content) return alert('Vui lòng nhập nội dung công việc!');
+
+      const progress = document.getElementById('tProgress').value;
+      const quality = document.getElementById('tQuality').value;
+      const recommend = document.getElementById('tRecommend').value.trim();
+      const explain = document.getElementById('tExplain').value.trim();
+
+      // Bắt buộc nhập Giải trình khi chọn Sớm hạn hoặc Vượt mức yêu cầu
+      if ((progress === 'Sớm hạn' || quality === 'Vượt mức') && !explain) {
+        document.getElementById('tExplain').focus();
+        return alert('Vui lòng nhập nội dung Giải trình! (Bắt buộc khi chọn Sớm hạn hoặc Vượt mức yêu cầu)');
+      }
+
       const m = ensureMonth(getKey());
       m.tasks.push({
         group: document.getElementById('tGroup').value,
@@ -599,13 +642,16 @@
         done: document.getElementById('tDone').value.trim(),
         undone: '',
         due: document.getElementById('tDue').value.trim(),
-        progress: document.getElementById('tProgress').value,
-        quality: document.getElementById('tQuality').value,
-        recommend: '',
-        explain: ''
+        progress,
+        quality,
+        recommend,
+        explain
       });
       document.getElementById('tContent').value = '';
       document.getElementById('tDone').value = '';
+      document.getElementById('tRecommend').value = '';
+      document.getElementById('tExplain').value = '';
+      toggleExplainRequired();
       saveData();
       renderAll();
     }
@@ -842,11 +888,39 @@
       document.getElementById('sumPlus').textContent = sumPlus.toFixed(2);
       document.getElementById('sumMinus').textContent = sumMinus.toFixed(2);
 
+      // Kiểm tra điều kiện 30% khi xếp loại "Hoàn thành xuất sắc nhiệm vụ"
+      const tasks = m.tasks || [];
+      const totalTasks = tasks.length;
+      const highTasks = tasks.filter(t => t.quality === 'Vượt mức').length;
+      const pctHigh = totalTasks > 0 ? (highTasks / totalTasks) * 100 : 0;
+      const noteEl = document.getElementById('m03RankNote');
+
       ['rk0','rk1','rk2','rk3'].forEach(id => document.getElementById(id).textContent = '');
-      if (finalTotal >= 90) document.getElementById('rk0').textContent = 'X';
-      else if (finalTotal >= 70) document.getElementById('rk1').textContent = 'X';
-      else if (finalTotal >= 50) document.getElementById('rk2').textContent = 'X';
-      else document.getElementById('rk3').textContent = 'X';
+      if (finalTotal >= 90) {
+        if (totalTasks > 0 && pctHigh < 30) {
+          document.getElementById('rk1').textContent = 'X';
+          if (noteEl) {
+            noteEl.textContent = `⚠️ Lưu ý điều kiện 30%: Tổng điểm đạt ${finalTotal.toFixed(2)} (≥ 90) nhưng tỷ lệ nhiệm vụ "Vượt mức yêu cầu" ở Mẫu 01TKNV hiện là ${pctHigh.toFixed(1)}% (${highTasks}/${totalTasks} nhiệm vụ, chưa đạt ngưỡng 30%), nên hệ thống tạm xếp "Hoàn thành tốt nhiệm vụ".`;
+            noteEl.classList.remove('hidden');
+          }
+        } else {
+          document.getElementById('rk0').textContent = 'X';
+          if (noteEl) {
+            if (totalTasks === 0) {
+              noteEl.textContent = `ℹ️ Lưu ý: Để xếp loại "Hoàn thành xuất sắc nhiệm vụ", cần đảm bảo điều kiện ít nhất 30% nhiệm vụ hoàn thành vượt mức yêu cầu (và kèm Giải trình tại Mẫu 01TKNV).`;
+              noteEl.classList.remove('hidden');
+            } else {
+              noteEl.textContent = `✓ Đạt điều kiện 30%: Tỷ lệ nhiệm vụ "Vượt mức yêu cầu" ở Mẫu 01TKNV là ${pctHigh.toFixed(1)}% (${highTasks}/${totalTasks} nhiệm vụ).`;
+              noteEl.classList.remove('hidden');
+            }
+          }
+        }
+      } else {
+        if (noteEl) noteEl.classList.add('hidden');
+        if (finalTotal >= 70) document.getElementById('rk1').textContent = 'X';
+        else if (finalTotal >= 50) document.getElementById('rk2').textContent = 'X';
+        else document.getElementById('rk3').textContent = 'X';
+      }
       if (typeof renderYearly === 'function') renderYearly();
     }
 
@@ -1110,6 +1184,7 @@
       renderMonthButtons();
       renderM01();
       renderM03();
+      toggleExplainRequired();
       if (typeof renderYearly === 'function') renderYearly();
     }
 
@@ -1150,12 +1225,10 @@
     }
 
     // ==================== ĐỒNG BỘ GOOGLE SHEETS & GỢI Ý NHÂN SỰ ====================
-    // Bạn có thể dán sẵn link Web App URL của Google Apps Script vào giữa dấu nháy bên dưới:
     const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyPOsNqQEr2tZ8Iu6ieMYpTfdCIDR1Nw1xI4KXqxiRxcDGhvanmdaCEv3Ns1VevzkNE/exec';
     const WEB_APP_URL_KEY = 'hanh_chinh_webapp_url_v8';
     const STAFF_CACHE_KEY = 'hanh_chinh_staff_cache_v11';
 
-    // Danh sách gợi ý dự phòng khi chưa có mạng hoặc chưa gắn link Google Sheets
     const DEFAULT_STAFF = [
       { unit: "Trung tâm Ứng dụng khoa học công nghệ và Tiêu chuẩn Đo lường Chất lượng Đà Nẵng", name: "Phạm Văn Thọ", role: "Giám đốc" },
       { unit: "Trung tâm Ứng dụng khoa học công nghệ và Tiêu chuẩn Đo lường Chất lượng Đà Nẵng", name: "Lê Ngọc Vương", role: "Phó Giám đốc" },
@@ -1187,82 +1260,92 @@
       { unit: "Phòng Tiết kiệm năng lượng và Chuyển giao công nghệ", name: "Bùi Thị Thu Trang", role: "Chuyên viên" },
       { unit: "Phòng Tiết kiệm năng lượng và Chuyển giao công nghệ", name: "Hồ Quốc Sơn", role: "Kỹ sư" },
       { unit: "Phòng Tiết kiệm năng lượng và Chuyển giao công nghệ", name: "Lê An", role: "Phó Trưởng phòng" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Nguyễn Kinh Diễm Thúy", role: "Trưởng phòng" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Nguyễn Thị Thu Hằng", role: "Phó Trưởng phòng" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Nguyễn Văn Cương", role: "Kỹ sư" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Trần Văn Tiên", role: "Chuyên viên" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Trần Thị Thùy Trang", role: "Chuyên viên" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Nguyễn Đức Huỳnh", role: "Phó Trưởng phòng" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Hà Bảo Hồng", role: "Kỹ sư" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Hoàng Trung Hưng", role: "Kỹ sư" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Nguyễn Thị Thu Thảo", role: "Kỹ sư" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Nguyễn Thị Mỹ Hạnh", role: "Chuyên viên" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Đặng Quốc Bảo", role: "Chuyên viên" },
-      { unit: "Phòng Ứng dụng khoa học công nghệ và Môi trường", name: "Nguyễn Thị Ngọc Hà", role: "Chuyên viên" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Huỳnh Văn Anh", role: "Trưởng phòng" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Trần Thị Thắm", role: "Phụ trách kế toán" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Trần Anh Phương", role: "Chuyên viên" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Đặng Thị Hà", role: "Phó Trưởng phòng" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Lưu Thị Thu Hiền", role: "Chuyên viên" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Nguyễn Thị Thu Hương", role: "Chuyên viên" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Nguyễn Lê Như Quỳnh", role: "Chuyên viên" },
-      { unit: "Phòng Tổng hợp - Hành chính", name: "Nguyễn Thị Diệu Thu", role: "Chuyên viên" }
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Nguyễn Hữu Lân", role: "Trưởng phòng" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Lê Thị Kim Thanh", role: "Phó Trưởng phòng" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Ngô Tấn Bảo", role: "Phó Trưởng phòng" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Lê Ngọc Hiếu", role: "Kế toán trưởng" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Nguyễn Thị Hồng", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Phan Hoàng Ngọc Châu", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Trần Thị Minh Hà", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Nguyễn Thị Diễm My", role: "Kế toán viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Phan Thị Huyền", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Phan Ngọc Bảo Trâm", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Nguyễn Thị Kim Ngân", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Trần Ngọc Quang", role: "Lái xe" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Võ Thị Bích Huệ", role: "Nhân viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Lê Thị Trang", role: "Nhân viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Lương Thị Thảo", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Ngô Thị Hà My", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Trần Thị Mỹ Hạnh", role: "Kế toán viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Bùi Thị Ái Linh", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Phạm Thị Hồng Sâm", role: "Chuyên viên" },
+      { unit: "Phòng Hành chính - Tổng hợp", name: "Nguyễn Văn Thành", role: "Lái xe" }
     ];
 
-    let staffList = JSON.parse(localStorage.getItem(STAFF_CACHE_KEY)) || DEFAULT_STAFF;
+    let staffList = [];
+    try {
+      const cached = JSON.parse(localStorage.getItem(STAFF_CACHE_KEY) || '[]');
+      staffList = (Array.isArray(cached) && cached.length > 0) ? cached : DEFAULT_STAFF.slice();
+    } catch {
+      staffList = DEFAULT_STAFF.slice();
+    }
 
     function getWebAppUrl() {
-      return (localStorage.getItem(WEB_APP_URL_KEY) || DEFAULT_WEB_APP_URL || '').trim();
+      return (localStorage.getItem(WEB_APP_URL_KEY) || DEFAULT_WEB_APP_URL).trim();
     }
 
     function configureWebAppUrl() {
       const current = getWebAppUrl();
-      const input = prompt('Dán đường link Web App URL của Google Apps Script (https://script.google.com/macros/s/.../exec):', current);
+      const input = prompt(
+        'Dán link Web App Google Apps Script (dạng https://script.google.com/macros/s/.../exec):\n(Để trống và nhấn OK nếu muốn xóa cấu hình)',
+        current
+      );
       if (input === null) return;
       const trimmed = input.trim();
       localStorage.setItem(WEB_APP_URL_KEY, trimmed);
       if (trimmed) {
         fetchStaffFromSheet();
       } else {
-        staffList = DEFAULT_STAFF;
-        document.getElementById('syncStatus').textContent = 'ℹ️ Đã xóa link. Đang dùng danh sách gợi ý mặc định.';
-        populateDatalists();
+        staffList = DEFAULT_STAFF.slice();
+        localStorage.removeItem(STAFF_CACHE_KEY);
+        updateStaffDatalists();
+        document.getElementById('syncStatus').textContent = 'ℹ️ Đang dùng danh sách mặc định 50 nhân sự Trung tâm';
       }
     }
 
-    function populateDatalists() {
-      const unitDl = document.getElementById('staffUnitList');
-      const nameDl = document.getElementById('staffNameList');
-      if (!unitDl || !nameDl) return;
+    function updateStaffDatalists(filterUnit = '') {
+      const unitListEl = document.getElementById('staffUnitList');
+      const nameListEl = document.getElementById('staffNameList');
+      if (!unitListEl || !nameListEl) return;
 
       const units = [...new Set(staffList.map(s => s.unit).filter(Boolean))];
-      unitDl.innerHTML = units.map(u => `<option value="${u.replace(/"/g, '&quot;')}"></option>`).join('');
+      unitListEl.innerHTML = units.map(u => `<option value="${u}"></option>`).join('');
 
-      updateNameDatalist();
-    }
-
-    function updateNameDatalist() {
-      const nameDl = document.getElementById('staffNameList');
-      if (!nameDl) return;
-      const currentUnit = (document.getElementById('empUnit').value || '').trim().toLowerCase();
-      // Nếu người dùng đã gõ đúng tên phòng thì ưu tiên gợi ý người thuộc phòng đó, nếu không thì hiện tất cả
-      const inUnit = currentUnit ? staffList.filter(s => (s.unit || '').toLowerCase() === currentUnit) : [];
-      const source = inUnit.length > 0 ? inUnit : staffList;
-      nameDl.innerHTML = source.map(p => `<option value="${(p.name || '').replace(/"/g, '&quot;')}">${p.role ? p.role + ' - ' : ''}${p.unit || ''}</option>`).join('');
+      const qUnit = filterUnit.trim().toLowerCase();
+      const filtered = qUnit
+        ? staffList.filter(s => (s.unit || '').toLowerCase().includes(qUnit))
+        : staffList;
+      nameListEl.innerHTML = filtered.map(s => `<option value="${s.name}">${s.role ? s.role + ' - ' : ''}${s.unit || ''}</option>`).join('');
     }
 
     function onUnitFilter() {
-      updateNameDatalist();
+      const unitVal = document.getElementById('empUnit').value;
+      updateStaffDatalists(unitVal);
     }
 
     function onNameSuggest() {
-      const typed = (document.getElementById('empName').value || '').trim().toLowerCase();
-      if (!typed) return;
-      const matched = staffList.find(p => (p.name || '').trim().toLowerCase() === typed);
-      if (matched) {
-        if (matched.role) document.getElementById('empRole').value = matched.role;
-        if (matched.unit) document.getElementById('empUnit').value = matched.unit;
-        saveProfile();
+      const nameVal = document.getElementById('empName').value.trim();
+      if (!nameVal) return;
+      const exact = staffList.find(s => (s.name || '').toLowerCase() === nameVal.toLowerCase());
+      if (exact) {
+        if (exact.role) document.getElementById('empRole').value = exact.role;
+        if (exact.unit) document.getElementById('empUnit').value = exact.unit;
+        appData.profile.name = exact.name;
+        appData.profile.role = exact.role || '';
+        appData.profile.unit = exact.unit || '';
+        saveData();
+        renderM01();
+        renderM03();
       }
     }
 
@@ -1270,239 +1353,239 @@
       const url = getWebAppUrl();
       const statusEl = document.getElementById('syncStatus');
       if (!url) {
-        statusEl.textContent = '✅ Đang dùng danh sách 50 nhân sự tích hợp sẵn (bấm "Cài đặt link Google Sheets" nếu muốn đồng bộ online).';
-        populateDatalists();
+        statusEl.textContent = 'ℹ️ Đã tích hợp sẵn 50 nhân sự Trung tâm (có thể đồng bộ thêm qua Google Sheets)';
         return;
       }
       statusEl.textContent = '⏳ Đang tải danh sách nhân sự từ Google Sheets...';
       try {
-        const res = await fetch(url);
-        const json = await res.json();
-        if (json.status === 'success' && Array.isArray(json.data) && json.data.length > 0) {
-          staffList = json.data;
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getStaff', { method: 'GET' });
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.staff) && data.staff.length > 0) {
+          staffList = data.staff;
           localStorage.setItem(STAFF_CACHE_KEY, JSON.stringify(staffList));
-          statusEl.textContent = `✅ Đã đồng bộ ${staffList.length} viên chức từ Google Sheets.`;
-          populateDatalists();
+          updateStaffDatalists();
+          statusEl.textContent = `✓ Đã đồng bộ ${staffList.length} nhân sự từ Google Sheets`;
         } else {
-          statusEl.textContent = '⚠️ Sheet DanhMuc_NhanSu chưa có dữ liệu hoặc sai định dạng.';
-          populateDatalists();
+          staffList = DEFAULT_STAFF.slice();
+          updateStaffDatalists();
+          statusEl.textContent = `✓ Đang dùng ${staffList.length} nhân sự tích hợp sẵn (Sheets chưa có dữ liệu mới)`;
         }
       } catch (err) {
-        statusEl.textContent = '⚠️ Không tải được danh sách online (đang dùng bản lưu trên máy).';
-        populateDatalists();
-        console.error(err);
+        statusEl.textContent = `✓ Đang dùng ${staffList.length} nhân sự tích hợp sẵn (chưa kết nối trực tuyến được)`;
       }
     }
 
     async function sendToCenter() {
-      const url = getWebAppUrl();
+      let url = getWebAppUrl();
       if (!url) {
-        alert('Chưa cài đặt đường link Web App Google Sheets!\nVui lòng bấm "⚙️ Cài đặt link Google Sheets" ở khung thông tin để dán link trước khi gửi.');
-        return;
+        const setup = confirm('Chưa cài đặt link Google Sheets của Trung tâm.\nBạn có muốn dán link Web App ngay bây giờ không?');
+        if (!setup) return;
+        configureWebAppUrl();
+        url = getWebAppUrl();
+        if (!url) return;
       }
 
+      const name = document.getElementById('empName').value.trim();
+      const role = document.getElementById('empRole').value.trim();
+      const unit = document.getElementById('empUnit').value.trim();
       const year = document.getElementById('evalYear').value;
-      const period = `Tháng ${currentMonth}/${year}`;
-      const m = ensureMonth(getKey());
-      const sc = calcMonthScore(m);
-
-      const name = (document.getElementById('empName').value || appData.profile.name || '').trim();
-      const role = (document.getElementById('empRole').value || appData.profile.role || '').trim();
-      const unit = (document.getElementById('empUnit').value || appData.profile.unit || '').trim();
 
       if (!name) {
-        alert('Vui lòng nhập hoặc chọn Họ và tên trước khi gửi báo cáo!');
-        return;
-      }
-      if (!sc.hasData) {
-        alert(`Chưa có dữ liệu điểm Mẫu 03 cho ${period}!`);
+        alert('Vui lòng nhập Họ và tên trước khi gửi báo cáo!');
+        document.getElementById('empName').focus();
         return;
       }
 
-      const confirmSend = confirm(`Bạn có chắc chắn muốn gửi kết quả ${period} của "${name}" (${sc.finalTotal.toFixed(2)} điểm - ${getRankLabel(sc.finalTotal)}) về bảng tổng hợp của Trung tâm?`);
-      if (!confirmSend) return;
+      const m = ensureMonth(getKey());
+      const st = calcTaskStats(m.tasks);
+      const sumA = parseFloat(document.getElementById('sumA').textContent) || 0;
+      const sumB = parseFloat(document.getElementById('sumB').textContent) || 0;
+      const sumAB = parseFloat(document.getElementById('sumAB').textContent) || 0;
+      const sumPlus = parseFloat(document.getElementById('sumPlus').textContent) || 0;
+      const sumMinus = parseFloat(document.getElementById('sumMinus').textContent) || 0;
+
+      let rank = 'Không hoàn thành nhiệm vụ';
+      if (document.getElementById('rk0').textContent === 'X') rank = 'Hoàn thành xuất sắc nhiệm vụ';
+      else if (document.getElementById('rk1').textContent === 'X') rank = 'Hoàn thành tốt nhiệm vụ';
+      else if (document.getElementById('rk2').textContent === 'X') rank = 'Hoàn thành nhiệm vụ';
 
       const payload = {
-        name, role, unit, period,
-        scoreA: sc.sumA,
-        scoreB: sc.sumB,
-        scorePlus: sc.sumPlus,
-        scoreMinus: sc.sumMinus,
-        totalScore: sc.finalTotal,
-        rank: getRankLabel(sc.finalTotal)
+        action: 'submitReport',
+        period: `Tháng ${currentMonth}/${year}`,
+        month: currentMonth,
+        year: Number(year),
+        name,
+        role,
+        unit,
+        sumA,
+        sumB,
+        sumAB,
+        sumPlus,
+        sumMinus,
+        rank,
+        strength: m.strength || '',
+        weakness: m.weakness || '',
+        taskCount: st.total,
+        doneCount: st.done,
+        undoneCount: st.undone,
+        earlyCount: st.early,
+        ontimeCount: st.ontime,
+        lateCount: st.late,
+        tasks: m.tasks || []
       };
 
+      if (!confirm(`Xác nhận gửi báo cáo đánh giá ${payload.period} của:\n- Họ và tên: ${name}\n- Đơn vị: ${unit}\n- Điểm tổng: ${sumAB}\n- Xếp loại: ${rank}\nvề Google Sheets của Trung tâm?`)) return;
+
+      const statusEl = document.getElementById('saveStatus');
+      statusEl.textContent = '⏳ Đang gửi báo cáo về Trung tâm...';
       try {
-        await fetch(url, {
+        const res = await fetch(url, {
           method: 'POST',
-          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        alert(`✅ Đã gửi báo cáo ${period} thành công về Trung tâm!`);
+        const data = await res.json();
+        if (data && data.ok) {
+          statusEl.textContent = `✓ Đã gửi báo cáo ${payload.period} thành công`;
+          alert(`Đã gửi báo cáo ${payload.period} của ${name} về Trung tâm thành công!`);
+        } else {
+          throw new Error((data && data.message) || 'Máy chủ không xác nhận thành công');
+        }
       } catch (err) {
-        alert('❌ Lỗi kết nối mạng, vui lòng thử lại sau.');
-        console.error(err);
+        statusEl.textContent = '⚠️ Gửi báo cáo thất bại';
+        alert('Không thể gửi báo cáo về Trung tâm.\nLỗi: ' + err.message + '\nVui lòng kiểm tra lại link Web App Google Apps Script hoặc quyền truy cập "Anyone".');
       }
     }
+
+    function printCurrentTab() {
+      const tab1 = document.getElementById('tab1');
+      const tab2 = document.getElementById('tab2');
+      const isTab1 = tab1 && !tab1.classList.contains('hidden');
+
+      let styleEl = document.getElementById('dynamicPrintOrientation');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamicPrintOrientation';
+        document.head.appendChild(styleEl);
+      }
+
+      if (isTab1) {
+        // Mẫu 01TKNV: Khổ ngang (A4 landscape)
+        styleEl.textContent = '@media print { @page { size: A4 landscape; margin: 9mm 9mm 9mm 9mm; } }';
+      } else {
+        // Mẫu 03 & Tab 3: Khổ dọc (A4 portrait)
+        styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 15mm 15mm 15mm 20mm; } }';
+      }
+
+      window.print();
+    }
+
+    updateStaffDatalists();
+    if (getWebAppUrl()) fetchStaffFromSheet();
 
     renderAll();
-    populateDatalists();
-    fetchStaffFromSheet();
-    function printCurrentTab() {
-  const papers = Array.from(document.querySelectorAll('.doc-paper'));
-  const activePaper = papers.find(el => el.offsetParent !== null && !el.closest('.hidden')) || papers[0];
-  const textSample = activePaper ? (activePaper.innerText || '') : '';
-  const isMau01 = textSample.includes('01TKNV') || textSample.includes('BẢNG THỐNG KÊ, TỰ ĐÁNH GIÁ');
 
-  // Mẫu 01 -> landscape (ngang), Mẫu 03 -> portrait (dọc)
-  const orientation = isMau01 ? 'landscape' : 'portrait';
-
-  let styleEl = document.getElementById('dynamic-print-orientation');
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = 'dynamic-print-orientation';
-    document.head.appendChild(styleEl);
-  }
-  styleEl.textContent = `@media print { @page { size: A4 ${orientation}; margin: 9mm; } }`;
-
-  window.print();
-}
+    // Xuất toàn bộ sang file Word (.doc) - Giữ nguyên khổ ngang A4 (Mẫu 01TKNV) & khổ dọc A4 (Mẫu 03)
     function exportToWord() {
-  // 1. Lấy đúng phần biểu mẫu .doc-paper ĐANG HIỂN THỊ (không bị lấy nhầm Mẫu 01 khi đang xem Mẫu 03)
-  const papers = Array.from(document.querySelectorAll('.doc-paper'));
-  const source = papers.find(el => el.offsetParent !== null && !el.closest('.hidden')) || papers[0];
-  if (!source) {
-    alert('Không tìm thấy nội dung biểu mẫu để xuất!');
-    return;
-  }
+      const tab1 = document.getElementById('tab1');
+      const tab2 = document.getElementById('tab2');
+      const isTab1 = tab1 && !tab1.classList.contains('hidden');
+      const isTab2 = tab2 && !tab2.classList.contains('hidden');
+      const activeSection = isTab1 ? tab1 : (isTab2 ? tab2 : document.getElementById('tab3'));
 
-  // Kiểm tra xem đang xuất Mẫu 01 (nhiều cột -> khổ ngang) hay Mẫu 03 (khổ dọc)
-  const textSample = source.innerText || '';
-  const isMau01 = textSample.includes('01TKNV') || textSample.includes('BẢNG THỐNG KÊ, TỰ ĐÁNH GIÁ');
+      // Bản sao nội dung để không ảnh hưởng giao diện web
+      const clone = activeSection.cloneNode(true);
 
-  // 2. Nhân bản nội dung để xử lý không làm ảnh hưởng giao diện web
-  const clone = source.cloneNode(true);
+      // Xóa các phần tử không in (.no-print)
+      clone.querySelectorAll('.no-print').forEach(el => el.remove());
 
-  // Chuyển toàn bộ input, textarea, select thành chữ thuần
-  const origInputs = source.querySelectorAll('input, textarea, select');
-  const cloneInputs = clone.querySelectorAll('input, textarea, select');
-  origInputs.forEach((el, idx) => {
-    const target = cloneInputs[idx];
-    if (!target) return;
-    let val = '';
-    if (el.tagName === 'SELECT') {
-      val = el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : '';
-    } else if (el.type === 'checkbox') {
-      val = el.checked ? 'X' : '';
-    } else {
-      val = el.value || '';
+      // Chuyển giá trị từ input / textarea / select thành text tĩnh chuẩn Word
+      const origInputs = activeSection.querySelectorAll('input, textarea, select');
+      const cloneInputs = clone.querySelectorAll('input, textarea, select');
+      origInputs.forEach((orig, idx) => {
+        const c = cloneInputs[idx];
+        if (!c) return;
+        let text = '';
+        if (orig.tagName === 'SELECT') {
+          text = orig.options[orig.selectedIndex]?.text || '';
+        } else {
+          text = orig.value || '';
+        }
+        const span = document.createElement('span');
+        span.innerText = text;
+        c.replaceWith(span);
+      });
+
+      // Giữ lại class để style căn chỉnh
+      const fileTitle = isTab1 ? 'Mau_01TKNV' : (isTab2 ? 'Mau_03' : 'Tong_Hop_Nam');
+      const year = document.getElementById('evalYear')?.value || '2026';
+      const fileName = `${fileTitle}_Thang${currentMonth}_${year}.doc`;
+
+      // Thiết lập khổ giấy Word: Mẫu 01TKNV khổ ngang (Landscape), Mẫu 03 khổ dọc (Portrait)
+      const pageSetup = isTab1
+        ? '@page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 12mm 12mm 12mm 12mm; }'
+        : '@page WordSection1 { size: 210mm 297mm; mso-page-orientation: portrait; margin: 15mm 15mm 15mm 20mm; }';
+
+      const wordHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8">
+          <title>${fileTitle}</title>
+          <style>
+            ${pageSetup}
+            div.WordSection1 { page: WordSection1; }
+            body {
+              font-family: 'Times New Roman', Times, serif;
+              font-size: 11pt;
+              color: #000000;
+              line-height: 1.3;
+            }
+            table {
+              border-collapse: collapse;
+              width: 100%;
+              margin-top: 6px;
+              margin-bottom: 6px;
+            }
+            th, td {
+              border: 1px solid #000000;
+              padding: 4px 6px;
+              vertical-align: top;
+              font-size: ${isTab1 ? '9.5pt' : '10.5pt'};
+            }
+            .text-center { text-align: center; }
+            .text-right { text-align: right; }
+            .font-bold { font-weight: bold; }
+            .italic { font-style: italic; }
+            .uppercase { text-transform: uppercase; }
+            .grid { width: 100%; display: table; table-layout: fixed; }
+            .grid > div { display: table-cell; vertical-align: top; }
+          </style>
+        </head>
+        <body>
+          <div class="WordSection1">
+            ${clone.innerHTML}
+          </div>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
-    const span = document.createElement('span');
-    span.textContent = val;
-    target.parentNode.replaceChild(span, target);
-  });
-
-  // Xóa các phần tử ẩn khi in
-  clone.querySelectorAll('.no-print').forEach(el => el.remove());
-
-  // 3. Chuyển các khối chia cột (flex/grid: Quốc hiệu, Tiêu ngữ, Chữ ký) thành bảng không viền để Word hiển thị chuẩn ngang
-  clone.querySelectorAll('div').forEach(div => {
-    const cls = div.className || '';
-    if ((cls.includes('flex') || cls.includes('grid')) && !cls.includes('flex-col')) {
-      const children = Array.from(div.children).filter(c => c.tagName === 'DIV' || c.tagName === 'P');
-      if (children.length >= 2 && children.length <= 4 && !div.querySelector('table')) {
-        const tbl = document.createElement('table');
-        tbl.setAttribute('border', '0');
-        tbl.style.cssText = 'width:100%; border:none; border-collapse:collapse; margin:6px 0;';
-        const tr = document.createElement('tr');
-        const colW = (100 / children.length).toFixed(2) + '%';
-        children.forEach(child => {
-          const td = document.createElement('td');
-          td.style.cssText = `width:${colW}; border:none !important; text-align:center; vertical-align:top; padding:4px;`;
-          td.innerHTML = child.innerHTML;
-          tr.appendChild(td);
-        });
-        tbl.appendChild(tr);
-        div.parentNode.replaceChild(tbl, div);
-      }
-    }
-  });
-
-  // 4. Đóng gói chuẩn XML-Word với kích thước trang tự động (A4 ngang cho Mẫu 01, A4 dọc cho Mẫu 03)
-  const pageCSS = isMau01
-    ? `@page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 12mm 10mm 12mm 10mm; }`
-    : `@page WordSection1 { size: 210mm 297mm; mso-page-orientation: portrait; margin: 15mm 15mm 15mm 15mm; }`;
-  const fontSize = isMau01 ? '8.5pt' : '10.5pt';
-  const filePrefix = isMau01 ? 'Mau_01TKNV' : 'Mau_03';
-
-  const htmlContent = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office"
-          xmlns:w="urn:schemas-microsoft-com:office:word"
-          xmlns="http://www.w3.org/TR/REC-html40">
-    <head>
-      <meta charset="utf-8">
-      <title>${filePrefix}</title>
-      <style>
-        ${pageCSS}
-        div.WordSection1 { page: WordSection1; }
-        body {
-          font-family: 'Times New Roman', Times, serif;
-          font-size: ${fontSize};
-          color: #000;
-          line-height: 1.25;
-        }
-        table {
-          border-collapse: collapse;
-          width: 100%;
-          table-layout: auto;
-          margin: 6px 0;
-        }
-        th, td {
-          border: 1px solid #000;
-          padding: 3px 4px;
-          vertical-align: middle;
-          word-wrap: break-word;
-          font-size: ${fontSize};
-        }
-        table[border="0"], table[border="0"] td {
-          border: none !important;
-        }
-        p, h1, h2, h3, h4 { margin: 2px 0; }
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .font-bold, strong, b { font-weight: bold; }
-        .italic, em, i { font-style: italic; }
-        .uppercase { text-transform: uppercase; }
-      </style>
-    </head>
-    <body>
-      <div class="WordSection1">
-        ${clone.innerHTML}
-      </div>
-    </body>
-    </html>`;
-
-  const blob = new Blob(['\ufeff', htmlContent], {
-    type: 'application/msword;charset=utf-8'
-  });
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const month = typeof currentMonth !== 'undefined' ? currentMonth : (new Date().getMonth() + 1);
-  const year = typeof currentYear !== 'undefined' ? currentYear : new Date().getFullYear();
-  a.href = url;
-  a.download = `${filePrefix}_Thang_${month}_${year}.doc`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
   </script>
-<script>
+  <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW lỗi:', err));
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
 </script>
