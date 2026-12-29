@@ -360,7 +360,7 @@
         <p class="font-bold">8. Tự đề xuất xếp loại chất lượng: (đánh dấu X vào một trong 04 ô tương ứng dưới đây)</p>
         <table class="doc-table w-full text-center text-xs mt-1">
           <tr class="font-bold bg-slate-50">
-            <td class="w-1/4">Hoàn thành xuất sắc nhiệm vụ<br><span class="font-normal">Từ 90 điểm trở lên<br><em></em></span></td>
+            <td class="w-1/4">Hoàn thành xuất sắc nhiệm vụ<br><span class="font-normal">Từ 90 điểm trở lên<br><em>(Điều kiện: Có ít nhất 30% nhiệm vụ hoàn thành vượt mức yêu cầu)</em></span></td>
             <td class="w-1/4">Hoàn thành tốt nhiệm vụ<br><span class="font-normal">Từ 70 điểm trở lên</span></td>
             <td class="w-1/4">Hoàn thành nhiệm vụ<br><span class="font-normal">Từ 50 điểm đến dưới 70 điểm</span></td>
             <td class="w-1/4">Không hoàn thành nhiệm vụ<br><span class="font-normal">Dưới 50 điểm</span></td>
@@ -898,29 +898,29 @@
       ['rk0','rk1','rk2','rk3'].forEach(id => document.getElementById(id).textContent = '');
       if (finalTotal >= 90) {
         if (totalTasks > 0 && pctHigh < 30) {
-     const tasks01 = m.tasks || [];
-  const totalTasks = tasks01.length;
-  const earlyOrHighCount = tasks01.filter(t => t.progress === 'Sớm hạn' || t.quality === 'Vượt mức').length;
-  const highTasks = tasks01.filter(t => t.quality === 'Vượt mức').length;
-  const pctHigh = totalTasks > 0 ? Math.round((highTasks / totalTasks) * 100) : 0;
-
-  if (finalTotal >= 90 && pctHigh < 30) {
-    // Chưa đủ 30% vượt mức -> đánh dấu X vào ô "Hoàn thành nhiệm vụ" (rk2)
-    document.getElementById('rk2').textContent = 'X';
-    if (noteEl) {
-      noteEl.innerHTML = `ℹ️ Lưu ý: Hiện tại bạn chỉ có <b>${earlyOrHighCount}</b> công việc sớm hạn/vượt mức yêu cầu trên tổng số <b>${totalTasks}</b> công việc. Hiện tại chỉ có <b>${pctHigh}%</b> nhiệm vụ hoàn thành vượt mức yêu cầu. Nên chỉ xếp loại hoàn thành nhiệm vụ (đánh dấu X vào hoàn thành nhiệm vụ).`;
-      noteEl.classList.remove('hidden');
-    }
-  } else if (finalTotal >= 90) {
-    // Đủ điều kiện >= 90 điểm và >= 30% vượt mức
-    document.getElementById('rk0').textContent = 'X';
-    if (noteEl) noteEl.classList.add('hidden');
-  } else {
-    if (noteEl) noteEl.classList.add('hidden');
-    if (finalTotal >= 70) document.getElementById('rk1').textContent = 'X';
-    else if (finalTotal >= 50) document.getElementById('rk2').textContent = 'X';
-    else document.getElementById('rk3').textContent = 'X';
-  }
+          document.getElementById('rk1').textContent = 'X';
+          if (noteEl) {
+            noteEl.textContent = `⚠️ Lưu ý điều kiện 30%: Tổng điểm đạt ${finalTotal.toFixed(2)} (≥ 90) nhưng tỷ lệ nhiệm vụ "Vượt mức yêu cầu" ở Mẫu 01TKNV hiện là ${pctHigh.toFixed(1)}% (${highTasks}/${totalTasks} nhiệm vụ, chưa đạt ngưỡng 30%), nên hệ thống tạm xếp "Hoàn thành tốt nhiệm vụ".`;
+            noteEl.classList.remove('hidden');
+          }
+        } else {
+          document.getElementById('rk0').textContent = 'X';
+          if (noteEl) {
+            if (totalTasks === 0) {
+              noteEl.textContent = `ℹ️ Lưu ý: Để xếp loại "Hoàn thành xuất sắc nhiệm vụ", cần đảm bảo điều kiện ít nhất 30% nhiệm vụ hoàn thành vượt mức yêu cầu (và kèm Giải trình tại Mẫu 01TKNV).`;
+              noteEl.classList.remove('hidden');
+            } else {
+              noteEl.textContent = `✓ Đạt điều kiện 30%: Tỷ lệ nhiệm vụ "Vượt mức yêu cầu" ở Mẫu 01TKNV là ${pctHigh.toFixed(1)}% (${highTasks}/${totalTasks} nhiệm vụ).`;
+              noteEl.classList.remove('hidden');
+            }
+          }
+        }
+      } else {
+        if (noteEl) noteEl.classList.add('hidden');
+        if (finalTotal >= 70) document.getElementById('rk1').textContent = 'X';
+        else if (finalTotal >= 50) document.getElementById('rk2').textContent = 'X';
+        else document.getElementById('rk3').textContent = 'X';
+      }
       if (typeof renderYearly === 'function') renderYearly();
     }
 
