@@ -1410,25 +1410,92 @@
       if (document.getElementById('rk0').textContent === 'X') rank = 'Hoàn thành xuất sắc nhiệm vụ';
       else if (document.getElementById('rk1').textContent === 'X') rank = 'Hoàn thành tốt nhiệm vụ';
       else if (document.getElementById('rk2').textContent === 'X') rank = 'Hoàn thành nhiệm vụ';
-// Lấy nội dung Mẫu 03 đang hiển thị để xuất PDF
-      const m03Paper = document.querySelector('#tab2 .doc-paper') || document.getElementById('tab2');
-      const pdfHtmlContent = m03Paper ? `
-        <!DOCTYPE html>
+// Hàm chuẩn hóa HTML sạch đẹp giống bản In (chuyển ô input thành chữ thuần, căn ngang Quốc hiệu/Tiêu ngữ)
+      function buildCleanPdfHtml(selector, isLandscape) {
+        const src = document.querySelector(selector + ' .doc-paper') || document.querySelector(selector);
+        if (!src) return '';
+        const clone = src.cloneNode(true);
+
+        // Chuyển toàn bộ input, textarea, select thành chữ thuần (bỏ khung hộp chữ nhật)
+        const origInputs = src.querySelectorAll('input, textarea, select');
+        const cloneInputs = clone.querySelectorAll('input, textarea, select');
+        origInputs.forEach((el, idx) => {
+          const target = cloneInputs[idx];
+          if (!target) return;
+          let val = '';
+          if (el.tagName === 'SELECT') {
+            val = el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : '';
+          } else if (el.type === 'checkbox') {
+            val = el.checked ? 'X' : '';
+          } else {
+            val = el.value || '';
+          }
+          const span = document.createElement('span');
+          span.textContent = val;
+          target.parentNode.replaceChild(span, target);
+        });
+
+        // Xóa các nút bấm, form nhập liệu thừa khi in
+        clone.querySelectorAll('.no-print, button').forEach(el => el.remove());
+
+        // Chuyển các khối flex/grid (Quốc hiệu, Tiêu ngữ, Chữ ký) sang bảng không viền để PDF căn ngang đẹp
+        clone.querySelectorAll('div').forEach(div => {
+          const cls = div.className || '';
+          if ((cls.includes('flex') || cls.includes('grid')) && !cls.includes('flex-col')) {
+            const children = Array.from(div.children).filter(c => c.tagName === 'DIV' || c.tagName === 'P');
+            if (children.length >= 2 && children.length <= 4 && !div.querySelector('table')) {
+              const tbl = document.createElement('table');
+              tbl.setAttribute('border', '0');
+              tbl.style.cssText = 'width:100%; border:none; border-collapse:collapse; margin:4px 0;';
+              const tr = document.createElement('tr');
+              const colW = (100 / children.length).toFixed(2) + '%';
+              children.forEach(child => {
+                const td = document.createElement('td');
+                td.style.cssText = `width:${colW}; border:none !important; text-align:center; vertical-align:top; padding:2px 4px;`;
+                td.innerHTML = child.innerHTML;
+                tr.appendChild(td);
+              });
+              tbl.appendChild(tr);
+              div.parentNode.replaceChild(tbl, div);
+            }
+          }
+        });
+
+        const pageRule = isLandscape
+          ? '@page { size: A4 landscape; margin: 10mm; }'
+          : '@page { size: A4 portrait; margin: 12mm 12mm 12mm 15mm; }';
+        const fontSize = isLandscape ? '8.5pt' : '10pt';
+
+        return `<!DOCTYPE html>
         <html>
         <head>
           <meta charset="UTF-8">
           <style>
-            body { font-family: "Times New Roman", serif; font-size: 11px; color: #000; }
-            table { width: 100%; border-collapse: collapse; margin: 6px 0; }
-            th, td { border: 1px solid #000; padding: 4px; vertical-align: top; }
-            .no-print, button { display: none !important; }
+            ${pageRule}
+            body { font-family: "Times New Roman", Times, serif; font-size: ${fontSize}; color: #000; line-height: 1.25; margin: 0; padding: 0; }
+            table { width: 100%; border-collapse: collapse; margin: 4px 0; }
+            th, td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; font-size: ${fontSize}; }
+            table[border="0"], table[border="0"] td { border: none !important; }
+            p, h1, h2, h3, h4 { margin: 2px 0; }
+            .text-center { text-align: center; }
+            .text-right { text-align: right; }
+            .font-bold, strong, b { font-weight: bold; }
+            .italic, em, i { font-style: italic; }
+            .uppercase { text-transform: uppercase; }
           </style>
         </head>
-        <body>${m03Paper.innerHTML}</body>
-        </html>` : '';
+        <body>${clone.innerHTML}</body>
+        </html>`;
+      }
+
+      // Tạo cả 2 file: Mẫu 01TKNV (khổ ngang) và Mẫu 03 (khổ dọc)
+      const pdfMau01Html = buildCleanPdfHtml('#tab1', true);
+      const pdfMau03Html = buildCleanPdfHtml('#tab2', false);
+
       const payload = {
         action: 'submitReport',
-        pdfHtml: pdfHtmlContent,
+        pdfMau01Html: pdfMau01Html,
+        pdfHtml: pdfMau03Html,
         period: `Tháng ${currentMonth}/${year}`,
         month: currentMonth,
         year: Number(year),
