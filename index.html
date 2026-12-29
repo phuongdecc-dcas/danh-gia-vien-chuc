@@ -1590,6 +1590,21 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
+    // Chặn không cho nhập điểm cao hơn Thang điểm tối đa (hoặc nhỏ hơn 0) ở Mẫu 03
+    document.addEventListener('input', function (e) {
+      const el = e.target;
+      if (el && el.tagName === 'INPUT' && el.type === 'number' && el.closest('#m03Body')) {
+        const val = parseFloat(el.value);
+        if (isNaN(val)) return;
+        const maxAttr = el.getAttribute('max');
+        const max = (maxAttr !== null && maxAttr !== '') ? parseFloat(maxAttr) : NaN;
+        if (!isNaN(max) && val > max) {
+          el.value = max;
+        } else if (val < 0) {
+          el.value = 0;
+        }
+      }
+    }, true);
 </script>
 </body>
 </html>
