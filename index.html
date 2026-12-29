@@ -905,9 +905,9 @@
 
       if (finalTotal >= 90) {
         if (pctEarlyOrHigh < 30) {
-          document.getElementById('rk2').textContent = 'X';
+          document.getElementById('rk1').textContent = 'X';
           if (noteEl) {
-            noteEl.textContent = `ℹ️ Lưu ý: Hiện tại bạn chỉ có ${earlyOrHighTasks} công việc sớm hạn/ vượt mức yêu cầu trên tổng số ${totalTasks} công việc. Hiện tại chỉ có ${pctEarlyOrHigh.toFixed(1)}% nhiệm vụ hoàn thành vượt mức yêu cầu. Nên chỉ xếp lại loại hoàn thành nhiệm vụ (đánh dấu X vào hoàn thành nhiệm vụ)`;
+            noteEl.textContent = `ℹ️ Lưu ý: Hiện tại bạn chỉ có ${earlyOrHighTasks} công việc sớm hạn/ vượt mức yêu cầu trên tổng số ${totalTasks} công việc. Hiện tại chỉ có ${pctEarlyOrHigh.toFixed(1)}% nhiệm vụ hoàn thành vượt mức yêu cầu. Nên chỉ xếp lại loại hoàn thành tốt nhiệm vụ)`;
             noteEl.classList.remove('hidden');
           }
         } else {
