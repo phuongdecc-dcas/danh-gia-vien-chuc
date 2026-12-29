@@ -895,11 +895,14 @@
       const pctHigh = totalTasks > 0 ? (highTasks / totalTasks) * 100 : 0;
       const noteEl = document.getElementById('m03RankNote');
 
-      ['rk0','rk1','rk2','rk3'].forEach(id => document.getElementById(id).textContent = '');
     const earlyOrHighTasks = tasks.filter(t => t.progress === 'Sớm hạn' || t.quality === 'Vượt mức').length;
       const pctEarlyOrHigh = totalTasks > 0 ? (earlyOrHighTasks / totalTasks) * 100 : 0;
 
-      ['rk0','rk1','rk2','rk3'].forEach(id => document.getElementById(id).textContent = '');
+      ['rk0','rk1','rk2','rk3'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
+      });
+
       if (finalTotal >= 90) {
         if (pctEarlyOrHigh < 30) {
           document.getElementById('rk2').textContent = 'X';
@@ -909,16 +912,9 @@
           }
         } else {
           document.getElementById('rk0').textContent = 'X';
-          if (noteEl) {
-            noteEl.classList.add('hidden');
-          }
+          if (noteEl) noteEl.classList.add('hidden');
         }
       } else {
-        if (noteEl) noteEl.classList.add('hidden');
-        if (finalTotal >= 70) document.getElementById('rk1').textContent = 'X';
-        else if (finalTotal >= 50) document.getElementById('rk2').textContent = 'X';
-        else document.getElementById('rk3').textContent = 'X';
-      }
         if (noteEl) noteEl.classList.add('hidden');
         if (finalTotal >= 70) document.getElementById('rk1').textContent = 'X';
         else if (finalTotal >= 50) document.getElementById('rk2').textContent = 'X';
